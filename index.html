@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>몰입수학 과제</title>
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -13,15 +15,25 @@
 <meta name="apple-mobile-web-app-title" content="몰입수학">
 <style>
 html,body{margin:0;height:100%;background:#faf6f3;overflow:hidden}
-iframe{border:0;width:100%;height:100%;display:block}
+#splash{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:#faf6f3;transition:opacity .3s}
+#splash img{width:96px;height:96px;border-radius:24px;box-shadow:0 6px 24px #d9520d22}
+#splash .bar{width:120px;height:4px;border-radius:4px;background:#f1e2d8;overflow:hidden}
+#splash .bar i{display:block;width:40%;height:100%;background:#d9520d;animation:mv 1s ease-in-out infinite}
+@keyframes mv{from{transform:translateX(-100%)}to{transform:translateX(260%)}}
+@media (prefers-reduced-motion:reduce){#splash .bar i{animation:none;width:100%}}
+iframe{position:fixed;inset:0;border:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .3s}
+iframe.on{opacity:1}
 </style>
 </head>
 <body>
+<div id="splash"><img src="icon-192.png" alt="몰입수학"><div class="bar"><i></i></div></div>
 <iframe id="app" title="몰입수학 과제" allow="clipboard-write; fullscreen; autoplay"></iframe>
 <script>
 // 구글 Apps Script 앱을 학원 주소 안에 넣어서 보여 줌 (학생 링크의 ?k=… 와 원장 ?m=admin 을 그대로 넘김)
 var APP = 'https://script.google.com/macros/s/AKfycbx17LxkVTdvbj4u6Mn-mJPKkE_R7r7HH-y8BUQJQHbTCQlGo-6JYZeyLKANgBWsE0d5yg/exec';
-document.getElementById('app').src = APP + location.search;
+var f = document.getElementById('app');
+f.onload = function () { setTimeout(function () { f.className = 'on'; }, 700); };
+f.src = APP + location.search;
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 </script>
 </body>
