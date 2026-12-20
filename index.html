@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>몰입수학 과제</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#d9520d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="몰입수학">
+<style>
+html,body{margin:0;height:100%;background:#faf6f3;overflow:hidden}
+iframe{border:0;width:100%;height:100%;display:block}
+</style>
+</head>
+<body>
+<iframe id="app" title="몰입수학 과제" allow="clipboard-write; fullscreen; autoplay"></iframe>
+<script>
+// 구글 Apps Script 앱을 학원 주소 안에 넣어서 보여 줌 (학생 링크의 ?k=… 와 원장 ?m=admin 을 그대로 넘김)
+var APP = 'https://script.google.com/macros/s/AKfycbx17LxkVTdvbj4u6Mn-mJPKkE_R7r7HH-y8BUQJQHbTCQlGo-6JYZeyLKANgBWsE0d5yg/exec';
+document.getElementById('app').src = APP + location.search;
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+</script>
+</body>
+</html>
