@@ -1,0 +1,11 @@
+{
+  "name": "몰입수학 과제",
+  "short_name": "몰입수학",
+  "display": "standalone",
+  "background_color": "#faf6f3",
+  "theme_color": "#d9520d",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
