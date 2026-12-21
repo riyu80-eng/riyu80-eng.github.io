@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>몰입 단어 테스트</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="몰입 단어">
+<meta name="theme-color" content="#2f4a36">
+<link rel="manifest" href="word.webmanifest">
+<style>
+:root{--bg:#f4f1ea;--card:#fff;--ink:#22241f;--mut:#7b7d74;--pri:#2f4a36;--pri2:#e8efe9;--ok:#2e8b57;--no:#d1495b;--yel:#f2c94c;--line:#e4e0d6}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;font-size:18px}
+header{background:var(--pri);color:#fff;padding:14px 20px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5}
+header h1{font-size:21px;margin:0;font-weight:800;letter-spacing:-.3px}
+header .sp{flex:1}
+header button{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:10px;padding:9px 14px;font-size:16px}
+main{max-width:860px;margin:0 auto;padding:18px}
+.card{background:var(--card);border-radius:18px;padding:20px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+h2{font-size:19px;margin:0 0 12px}
+.muted{color:var(--mut);font-size:15px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:14px;padding:15px 20px;font-size:18px;font-weight:700;background:var(--pri);color:#fff;cursor:pointer;min-height:56px}
+.btn.ghost{background:var(--pri2);color:var(--pri)}
+.btn.warn{background:#fbe9ec;color:var(--no)}
+.btn.big{width:100%;font-size:21px;min-height:68px}
+.btn:disabled{opacity:.45}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grow{flex:1}
+.file{position:relative;overflow:hidden}
+.file input{position:absolute;inset:0;opacity:0;font-size:200px;cursor:pointer}
+.sets .set{display:flex;align-items:center;gap:10px;padding:14px 4px;border-top:1px solid var(--line)}
+.sets .set:first-child{border-top:0}
+.sets .set .t{flex:1;font-weight:700}
+.sets .set .t small{display:block;font-weight:400;color:var(--mut);font-size:14px;margin-top:2px}
+.prog{height:10px;background:var(--pri2);border-radius:6px;overflow:hidden;margin:12px 0}
+.prog i{display:block;height:100%;width:0;background:var(--pri);transition:width .2s}
+table{width:100%;border-collapse:collapse}
+td{padding:6px 4px;border-top:1px solid var(--line);vertical-align:middle}
+td input{width:100%;font-size:17px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fbfaf7}
+td.x{width:44px;text-align:center}
+td.x button{border:0;background:#fbe9ec;color:var(--no);border-radius:10px;width:38px;height:38px;font-size:20px}
+td.n{width:34px;color:var(--mut);font-size:14px;text-align:center}
+input.name{width:100%;font-size:18px;padding:12px;border:1px solid var(--line);border-radius:12px}
+.seg{display:flex;background:var(--pri2);border-radius:14px;padding:5px;gap:5px}
+.seg button{flex:1;border:0;background:transparent;border-radius:10px;padding:14px;font-size:18px;font-weight:700;color:var(--pri)}
+.seg button.on{background:var(--pri);color:#fff}
+.q{text-align:center;padding:30px 10px 20px}
+.q .k{font-size:15px;color:var(--mut)}
+.q .w{font-size:44px;font-weight:800;margin:10px 0;word-break:keep-all;line-height:1.25}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.choices button{border:2px solid var(--line);background:#fff;border-radius:16px;padding:20px 14px;font-size:20px;min-height:84px;word-break:keep-all;color:var(--ink)}
+.choices button.ok{border-color:var(--ok);background:#e9f6ee;color:var(--ok);font-weight:700}
+.choices button.no{border-color:var(--no);background:#fbe9ec;color:var(--no)}
+.typed{width:100%;font-size:26px;padding:16px;border:2px solid var(--line);border-radius:16px;text-align:center}
+.fb{min-height:34px;text-align:center;font-size:19px;font-weight:700;margin:12px 0}
+.fb.ok{color:var(--ok)}.fb.no{color:var(--no)}
+.score{font-size:60px;font-weight:900;text-align:center;color:var(--pri);margin:10px 0}
+.wrong div{padding:10px 4px;border-top:1px solid var(--line);display:flex;gap:12px}
+.wrong b{min-width:40%}
+.hide{display:none!important}
+.tip{background:#fff8e1;border-radius:12px;padding:12px 14px;font-size:15px;color:#6b5a1e}
+.pv{max-width:100%;max-height:240px;border-radius:12px;display:block;margin:10px auto}
+</style>
+</head>
+<body>
+<header><h1>몰입 단어 테스트</h1><div class="sp"></div><button id="homeBtn" class="hide">처음으로</button></header>
+<main id="app"></main>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script>
+// ===== 저장 =====
+const KEY='molipWordSets';
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return[]}};
+const save=s=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}};
+let SETS=load(), CUR=null, T=null;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const app=$('#app');
+$('#homeBtn').onclick=()=>home();
+
+// ===== 단어 줄 해석 =====
+const HAN=/[\uAC00-\uD7A3]/, LAT=/[A-Za-z]/;
+const POS=/^(n|v|vt|vi|a|ad|adj|adv|prep|conj|pron|int|phr|명|동|형|부)$/i;
+function joinHangul(s){ // '포 기 하 다' → '포기하다'
+  const t=s.split(' '); const o=[];
+  for(const x of t){ const p=o[o.length-1];
+    if(p&&/^[\uAC00-\uD7A3]+$/.test(p)&&/^[\uAC00-\uD7A3]+,?$/.test(x)&&(p.length===1||x.replace(/,$/,'').length===1)) o[o.length-1]=p+x; else o.push(x); }
+  const SUF=/^(하다|하는|한|되다|된|되는|시키다|적인|적|스러운|해지다|하게|히)$/;
+  const o2=[]; for(const x of o){ const p=o2[o2.length-1]; if(p&&SUF.test(x.replace(/,$/,''))&&/[\uAC00-\uD7A3]$/.test(p)) o2[o2.length-1]=p+x; else o2.push(x); }
+  return o2.join(' ');
+}
+function cleanMeaning(s){
+  s=s.replace(/\[[^\]]*\]|\([^)]*[A-Za-z][^)]*\)/g,' ')
+     .replace(/[①-⑳]/g,', ').replace(/[^\uAC00-\uD7A3\u3131-\u318E0-9~,;·()\s\-]/g,' ')
+     .replace(/[\u3131-\u318E]+/g,' ').replace(/\s*[,;·]\s*/g,', ').replace(/\s+/g,' ');
+  s=s.replace(/^[^\uAC00-\uD7A3]+/,'').replace(/[,\s\-]+$/,'');
+  return joinHangul(s).trim();
+}
+function cleanWord(s){
+  s=s.replace(/^[^A-Za-z]+/,'').replace(/^[A-Za-z]{1}(?=[^A-Za-z])/,'').replace(/^[^A-Za-z]+/,''); // 앞 잡글자([J, 1, □)
+  s=s.split(/[\[\(\{\/]/)[0];                       // 발음기호 앞까지
+  let t=s.replace(/[^A-Za-z'\-~\s]/g,' ').split(/\s+/).filter(Boolean);
+  while(t.length&&(t[0].length<=2&&(/[^a-z]/.test(t[0])||t.length>1&&t[0].length===1))) t.shift(); // 앞 잡글자(J, 1, □)
+  const cut=t.findIndex((x,i)=>i>0&&(POS.test(x)||/[A-Z]/.test(x.slice(1))));
+  if(cut>0) t=t.slice(0,cut);
+  while(t.length>1&&POS.test(t[t.length-1])) t.pop();
+  const w=t.join(' ').replace(/^[\-']+|[\-']+$/g,'');
+  if(/^[A-Z]{2,}$/.test(w)) return '';                // DAY 같은 제목
+  return w;
+}
+function parseLines(text){
+  const lines=text.split(/\n/).map(l=>l.trim()).filter(Boolean), out=[];
+  let pend=null;
+  for(const l of lines){
+    const hasH=HAN.test(l), hasL=LAT.test(l);
+    if(hasH){
+      const i=l.search(HAN); const head=l.slice(0,i); const m=cleanMeaning(l.slice(i));
+      let w=hasL?cleanWord(head):'';
+      if(w&&(w.length<=2||POS.test(w))) w='';
+      if(w&&m&&w.length<=40){ out.push({w,m}); pend=null; continue; }
+      if(!w&&m&&pend){ out.push({w:pend.w,m}); pend=null; continue; }
+    } else if(hasL){
+      const w=cleanWord(l); if(w&&w.length>=2&&w.split(' ').length<=5) pend={w}; else pend=null;
+    }
+  }
+  const seen=new Set(); return out.filter(x=>{const k=x.w.toLowerCase(); if(seen.has(k)||x.w.length<2) return false; seen.add(k); return true;});
+}
+window.parseLines=parseLines;
+
+// ===== 사진 준비 (크기 줄이고 대비 높이기) =====
+function prep(file){
+  return new Promise((res,rej)=>{
+    const img=new Image(); img.onload=()=>{
+      const M=2200, s=Math.min(1,M/Math.max(img.width,img.height));
+      const c=document.createElement('canvas'); c.width=Math.round(img.width*s); c.height=Math.round(img.height*s);
+      const g=c.getContext('2d'); g.drawImage(img,0,0,c.width,c.height);
+      const d=g.getImageData(0,0,c.width,c.height), p=d.data;
+      for(let i=0;i<p.length;i+=4){let v=.3*p[i]+.59*p[i+1]+.11*p[i+2]; v=(v-128)*1.5+140; v=v<0?0:v>255?255:v; p[i]=p[i+1]=p[i+2]=v;}
+      g.putImageData(d,0,0); res(c);
+    }; img.onerror=rej; img.src=URL.createObjectURL(file);
+  });
+}
+let WORKER=null, ONP=()=>{};
+function initOcr(){ if(!WORKER&&window.Tesseract) WORKER=Tesseract.createWorker(['eng','kor'],1,{logger:m=>{if(m.status==='recognizing text') ONP(m.progress)}}); return WORKER; }
+async function ocr(file,onp){
+  ONP=onp; const w=await initOcr();
+  const c=await prep(file);
+  const {data}=await w.recognize(c);
+  return data.text;
+}
+
+// ===== 화면: 처음 =====
+function home(){
+  CUR=null; $('#homeBtn').classList.add('hide');
+  app.innerHTML=`
+  <div class="card">
+    <h2>📷 단어장 찍기</h2>
+    <p class="muted">단어장 페이지를 반듯하게, 밝은 곳에서 찍어 주세요. 여러 장을 한 번에 골라도 돼요.</p>
+    <span class="btn big file">사진 찍기 / 고르기<input id="pic" type="file" accept="image/*" capture="environment" multiple></span>
+    <div id="ocrBox" class="hide"><div class="prog"><i id="bar"></i></div><p id="ocrMsg" class="muted" style="text-align:center">글자 읽는 중…</p><img id="pv" class="pv"></div>
+    <div class="row" style="margin-top:12px"><button class="btn ghost grow" id="manual">✏️ 직접 입력해서 만들기</button></div>
+  </div>
+  <div class="card"><h2>📚 저장한 단어 세트</h2><div class="sets" id="sets"></div></div>`;
+  const box=$('#sets');
+  box.innerHTML=SETS.length?SETS.map((s,i)=>`<div class="set"><div class="t">${esc(s.name)}<small>${s.items.length}단어 · ${esc(s.date)}${s.best!=null?` · 최고 ${s.best}점`:''}</small></div>
+    <button class="btn" data-go="${i}">테스트</button><button class="btn ghost" data-ed="${i}">수정</button></div>`).join(''):'<p class="muted">아직 저장한 세트가 없어요.</p>';
+  box.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>setup(SETS[+b.dataset.go]));
+  box.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>edit(SETS[+b.dataset.ed]));
+  $('#manual').onclick=()=>edit({name:today()+' 단어',items:[{w:'',m:''}],date:today()});
+  $('#pic').onchange=async e=>{
+    const fs=[...e.target.files]; if(!fs.length) return;
+    $('#ocrBox').classList.remove('hide'); let all=[];
+    try{
+      for(let k=0;k<fs.length;k++){
+        $('#pv').src=URL.createObjectURL(fs[k]);
+        $('#ocrMsg').textContent=`글자 읽는 중… (${k+1}/${fs.length}) 처음 한 번은 준비하느라 조금 걸려요`;
+        const t=await ocr(fs[k],p=>$('#bar').style.width=Math.round(((k+p)/fs.length)*100)+'%');
+        all=all.concat(parseLines(t));
+      }
+    }catch(x){ $('#ocrMsg').textContent='글자를 읽지 못했어요. 인터넷 연결을 확인하고 다시 찍어 주세요.'; return; }
+    const seen=new Set(); all=all.filter(x=>{const k=x.w.toLowerCase(); if(seen.has(k)) return false; seen.add(k); return true;});
+    if(!all.length) all=[{w:'',m:''}];
+    edit({name:today()+' 단어',items:all,date:today(),fresh:true});
+  };
+}
+const today=()=>{const d=new Date();return `${d.getMonth()+1}/${d.getDate()}`};
+
+// ===== 화면: 단어 확인·수정 =====
+function edit(set){
+  CUR=set; $('#homeBtn').classList.remove('hide');
+  const draw=()=>{
+    app.innerHTML=`
+    <div class="card">
+      <h2>✅ 단어 확인</h2>
+      ${set.fresh?'<div class="tip">사진에서 읽은 단어예요. 틀린 글자는 눌러서 고치고, 필요 없는 줄은 ✕로 지워 주세요.</div>':''}
+      <p class="muted" style="margin:14px 0 6px">세트 이름</p><input class="name" id="nm" value="${esc(set.name)}">
+      <table style="margin-top:14px"><tbody id="tb">${set.items.map((x,i)=>`<tr><td class="n">${i+1}</td><td><input data-i="${i}" data-k="w" value="${esc(x.w)}" placeholder="영어" autocapitalize="off" autocomplete="off"></td><td><input data-i="${i}" data-k="m" value="${esc(x.m)}" placeholder="뜻"></td><td class="x"><button data-del="${i}">✕</button></td></tr>`).join('')}</tbody></table>
+      <div class="row" style="margin-top:12px"><button class="btn ghost grow" id="add">＋ 단어 추가</button><span class="btn ghost file grow">📷 사진 더 찍기<input id="more" type="file" accept="image/*" capture="environment" multiple></span></div>
+      <p id="moreMsg" class="muted" style="text-align:center"></p>
+    </div>
+    <div class="row"><button class="btn big" id="saveGo">저장하고 테스트 시작</button></div>
+    ${SETS.includes(set)?'<div class="row" style="margin-top:12px"><button class="btn warn grow" id="delSet">이 세트 지우기</button></div>':''}`;
+    app.querySelectorAll('td input').forEach(inp=>inp.oninput=()=>{set.items[+inp.dataset.i][inp.dataset.k]=inp.value});
+    $('#nm').oninput=e=>set.name=e.target.value;
+    app.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{set.items.splice(+b.dataset.del,1); if(!set.items.length) set.items.push({w:'',m:''}); draw();});
+    $('#add').onclick=()=>{set.items.push({w:'',m:''}); draw(); const ins=app.querySelectorAll('td input[data-k="w"]'); ins[ins.length-1].focus();};
+    $('#more').onchange=async e=>{
+      const fs=[...e.target.files]; if(!fs.length) return;
+      for(let k=0;k<fs.length;k++){ $('#moreMsg').textContent=`글자 읽는 중… (${k+1}/${fs.length})`;
+        try{ const t=await ocr(fs[k],p=>$('#moreMsg').textContent=`글자 읽는 중… ${Math.round(p*100)}%`);
+          const have=new Set(set.items.map(x=>x.w.toLowerCase()));
+          parseLines(t).forEach(x=>{if(!have.has(x.w.toLowerCase())) set.items.push(x)});
+        }catch(x){ $('#moreMsg').textContent='글자를 읽지 못했어요.'; return; } }
+      set.items=set.items.filter(x=>x.w||x.m); set.fresh=true; draw();
+    };
+    $('#saveGo').onclick=()=>{
+      set.items=set.items.map(x=>({w:x.w.trim(),m:x.m.trim()})).filter(x=>x.w&&x.m);
+      if(set.items.length<2){ alert('단어를 2개 이상 넣어 주세요'); if(!set.items.length) set.items.push({w:'',m:''}); draw(); return; }
+      delete set.fresh; set.name=set.name.trim()||today()+' 단어';
+      if(!SETS.includes(set)) SETS.unshift(set); save(SETS); setup(set);
+    };
+    const ds=$('#delSet'); if(ds) ds.onclick=()=>{ if(confirm('이 단어 세트를 지울까요?')){ SETS=SETS.filter(s=>s!==set); save(SETS); home(); } };
+  };
+  draw();
+}
+
+// ===== 화면: 테스트 설정 =====
+function setup(set){
+  CUR=set; $('#homeBtn').classList.remove('hide');
+  let dir=localStorage.getItem('molipWordDir')||'ek', typ=localStorage.getItem('molipWordTyp')||'mc';
+  const draw=()=>{
+    app.innerHTML=`
+    <div class="card"><h2>${esc(set.name)}</h2><p class="muted">${set.items.length}단어</p>
+      <p style="margin:18px 0 8px;font-weight:700">어떤 방향으로 볼까요?</p>
+      <div class="seg"><button data-d="ek" class="${dir==='ek'?'on':''}">영어 → 한글</button><button data-d="ke" class="${dir==='ke'?'on':''}">한글 → 영어</button></div>
+      <p style="margin:18px 0 8px;font-weight:700">어떻게 답할까요?</p>
+      <div class="seg"><button data-t="mc" class="${typ==='mc'?'on':''}">4개 중 고르기</button><button data-t="wr" class="${typ==='wr'?'on':''}">직접 쓰기</button></div>
+    </div>
+    <button class="btn big" id="start">시작하기</button>
+    <div class="row" style="margin-top:12px"><button class="btn ghost grow" id="ed">단어 수정</button></div>`;
+    app.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{dir=b.dataset.d;localStorage.setItem('molipWordDir',dir);draw()});
+    app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{typ=b.dataset.t;localStorage.setItem('molipWordTyp',typ);draw()});
+    $('#start').onclick=()=>run(set,set.items,dir,typ);
+    $('#ed').onclick=()=>edit(set);
+  };
+  draw();
+}
+
+// ===== 화면: 테스트 =====
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const normE=s=>s.toLowerCase().replace(/[^a-z]/g,'');
+const normK=s=>s.replace(/\([^)]*\)/g,'').replace(/[^\uAC00-\uD7A3]/g,'');
+function isRight(given,item,dir){
+  if(dir==='ke'){ const g=normE(given); return !!g && item.w.split(/[\/,;]/).some(w=>normE(w)===g); }
+  const g=normK(given); if(!g) return false;
+  const parts=item.m.split(/[,;·\/]/).map(normK).filter(Boolean);
+  return parts.some(p=>p===g||(g.length>=2&&(p.includes(g)||g.includes(p))));
+}
+function run(set,pool,dir,typ){
+  $('#homeBtn').classList.remove('hide');
+  const qs=shuf(pool); let i=0, right=0; const wrong=[];
+  const ask=()=>{
+    if(i>=qs.length) return done();
+    const it=qs[i], qtext=dir==='ek'?it.w:it.m, ans=dir==='ek'?it.m:it.w;
+    let body;
+    if(typ==='mc'){
+      const others=shuf(set.items.filter(x=>x!==it)).slice(0,3).map(x=>dir==='ek'?x.m:x.w);
+      const opts=shuf([ans,...others]);
+      body=`<div class="choices">${opts.map(o=>`<button data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
+    } else {
+      body=`<input class="typed" id="ty" placeholder="${dir==='ek'?'뜻을 쓰세요':'영어 단어를 쓰세요'}" autocomplete="off" autocapitalize="off" spellcheck="false">
+            <div class="row" style="margin-top:12px"><button class="btn ghost grow" id="pass">모르겠어요</button><button class="btn grow" id="chk">확인</button></div>`;
+    }
+    app.innerHTML=`<div class="card"><div class="prog"><i style="width:${i/qs.length*100}%"></i></div>
+      <div class="q"><div class="k">${i+1} / ${qs.length} · ${dir==='ek'?'뜻은?':'영어로?'}</div><div class="w">${esc(qtext)}</div></div>
+      ${body}<div class="fb" id="fb"></div><button class="btn big hide" id="next">다음 →</button></div>`;
+    const finish=(ok,given)=>{
+      if(ok){right++; $('#fb').className='fb ok'; $('#fb').textContent='정답! 👍';}
+      else { wrong.push(it); $('#fb').className='fb no'; $('#fb').innerHTML='정답: '+esc(ans); }
+      const nx=$('#next'); nx.classList.remove('hide'); nx.onclick=()=>{i++;ask()};
+      if(ok) setTimeout(()=>{ if(document.body.contains(nx)) {i++;ask();} },700);
+    };
+    if(typ==='mc'){
+      app.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{
+        if(app.querySelector('.choices').dataset.done) return; app.querySelector('.choices').dataset.done=1;
+        const ok=b.dataset.o===ans; b.classList.add(ok?'ok':'no');
+        if(!ok) app.querySelectorAll('[data-o]').forEach(x=>{if(x.dataset.o===ans)x.classList.add('ok')});
+        finish(ok);
+      });
+    } else {
+      const ty=$('#ty'); ty.focus(); let used=false;
+      const go=(skip)=>{ if(used) return; used=true; const ok=!skip&&isRight(ty.value,it,dir); ty.disabled=true; $('#chk').disabled=$('#pass').disabled=true; finish(ok); };
+      $('#chk').onclick=()=>go(false); $('#pass').onclick=()=>go(true);
+      ty.onkeydown=e=>{if(e.key==='Enter')go(false)};
+    }
+  };
+  const done=()=>{
+    const sc=Math.round(right/qs.length*100);
+    if(pool===set.items){ set.best=Math.max(set.best??0,sc); save(SETS); }
+    app.innerHTML=`<div class="card" style="text-align:center"><h2>결과</h2><div class="score">${sc}점</div>
+      <p class="muted">${qs.length}개 중 ${right}개 맞았어요${sc===100?' 🎉 완벽해요!':''}</p></div>
+      ${wrong.length?`<div class="card wrong"><h2>틀린 단어 ${wrong.length}개</h2>${wrong.map(x=>`<div><b>${esc(x.w)}</b><span>${esc(x.m)}</span></div>`).join('')}</div>`:''}
+      ${wrong.length?'<button class="btn big" id="again">틀린 단어만 다시</button>':''}
+      <div class="row" style="margin-top:12px"><button class="btn ghost grow" id="all">처음부터 다시</button><button class="btn ghost grow" id="sw">방향 바꿔서</button></div>`;
+    const ag=$('#again'); if(ag) ag.onclick=()=>run(set,wrong,dir,typ);
+    $('#all').onclick=()=>run(set,set.items,dir,typ);
+    $('#sw').onclick=()=>run(set,set.items,dir==='ek'?'ke':'ek',typ);
+  };
+  ask();
+}
+home();
+// 글자 인식 준비를 미리 해 둠 (첫 사진이 빨라지게)
+setTimeout(()=>{try{initOcr()}catch(e){}},1200);
+</script>
+</body>
+</html>
