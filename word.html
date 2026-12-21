@@ -38,6 +38,7 @@ h2{font-size:19px;margin:0 0 12px}
 .prog i{display:block;height:100%;width:0;background:var(--pri);transition:width .2s}
 table{width:100%;border-collapse:collapse}
 td{padding:6px 4px;border-top:1px solid var(--line);vertical-align:middle}
+td input:placeholder-shown{border-color:#f0a3ad;background:#fff5f6}
 td input{width:100%;font-size:17px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fbfaf7}
 td.x{width:44px;text-align:center}
 td.x button{border:0;background:#fbe9ec;color:var(--no);border-radius:10px;width:38px;height:38px;font-size:20px}
@@ -104,7 +105,8 @@ function cleanWord(s){
   while(t.length&&(t[0].length<=2&&(/[^a-z]/.test(t[0])||t.length>1&&t[0].length===1))) t.shift(); // 앞 잡글자(J, 1, □)
   const cut=t.findIndex((x,i)=>i>0&&(POS.test(x)||/[A-Z]/.test(x.slice(1))));
   if(cut>0) t=t.slice(0,cut);
-  while(t.length>1&&POS.test(t[t.length-1])) t.pop();
+  const SHORT=/^(on|up|in|of|to|at|by|go|do|be|as|it|so|no|me|us|an|or|if)$/i;
+  while(t.length>1&&(POS.test(t[t.length-1])||(t[t.length-1].length<=2&&!SHORT.test(t[t.length-1])))) t.pop();
   const w=t.join(' ').replace(/^[\-']+|[\-']+$/g,'');
   if(/^[A-Z]{2,}$/.test(w)) return '';                // DAY 같은 제목
   return w;
@@ -118,12 +120,15 @@ function parseLines(text){
       const i=l.search(HAN); const head=l.slice(0,i); const m=cleanMeaning(l.slice(i));
       let w=hasL?cleanWord(head):'';
       if(w&&(w.length<=2||POS.test(w))) w='';
-      if(w&&m&&w.length<=40){ out.push({w,m}); pend=null; continue; }
+      if(w&&m&&w.length<=40){ if(pend) out.push({w:pend.w,m:''}); out.push({w,m}); pend=null; continue; }
       if(!w&&m&&pend){ out.push({w:pend.w,m}); pend=null; continue; }
     } else if(hasL){
-      const w=cleanWord(l); if(w&&w.length>=2&&w.split(' ').length<=5) pend={w}; else pend=null;
+      const w=cleanWord(l);
+      if(pend) out.push({w:pend.w,m:''});            // 뜻을 못 읽은 단어는 빈칸으로 남겨 직접 채우게
+      if(w&&w.length>=2&&w.split(' ').length<=5) pend={w}; else pend=null;
     }
   }
+  if(pend) out.push({w:pend.w,m:''});
   const seen=new Set(); return out.filter(x=>{const k=x.w.toLowerCase(); if(seen.has(k)||x.w.length<2) return false; seen.add(k); return true;});
 }
 window.parseLines=parseLines;
@@ -193,7 +198,7 @@ function edit(set){
     app.innerHTML=`
     <div class="card">
       <h2>✅ 단어 확인</h2>
-      ${set.fresh?'<div class="tip">사진에서 읽은 단어예요. 틀린 글자는 눌러서 고치고, 필요 없는 줄은 ✕로 지워 주세요.</div>':''}
+      ${set.fresh?'<div class="tip">사진에서 읽은 단어예요. 틀린 글자는 눌러서 고치고, 필요 없는 줄은 ✕로 지워 주세요. 빨간 칸은 뜻을 못 읽은 곳이에요.</div>':''}
       <p class="muted" style="margin:14px 0 6px">세트 이름</p><input class="name" id="nm" value="${esc(set.name)}">
       <table style="margin-top:14px"><tbody id="tb">${set.items.map((x,i)=>`<tr><td class="n">${i+1}</td><td><input data-i="${i}" data-k="w" value="${esc(x.w)}" placeholder="영어" autocapitalize="off" autocomplete="off"></td><td><input data-i="${i}" data-k="m" value="${esc(x.m)}" placeholder="뜻"></td><td class="x"><button data-del="${i}">✕</button></td></tr>`).join('')}</tbody></table>
       <div class="row" style="margin-top:12px"><button class="btn ghost grow" id="add">＋ 단어 추가</button><span class="btn ghost file grow">📷 사진 더 찍기<input id="more" type="file" accept="image/*" capture="environment" multiple></span></div>
@@ -215,6 +220,8 @@ function edit(set){
       set.items=set.items.filter(x=>x.w||x.m); set.fresh=true; draw();
     };
     $('#saveGo').onclick=()=>{
+      const blank=set.items.filter(x=>x.w.trim()&&!x.m.trim()).length;
+      if(blank&&!confirm(`뜻이 비어 있는 단어 ${blank}개는 빼고 저장할까요?\n(빨간 칸을 채우면 함께 저장돼요)`)) return;
       set.items=set.items.map(x=>({w:x.w.trim(),m:x.m.trim()})).filter(x=>x.w&&x.m);
       if(set.items.length<2){ alert('단어를 2개 이상 넣어 주세요'); if(!set.items.length) set.items.push({w:'',m:''}); draw(); return; }
       delete set.fresh; set.name=set.name.trim()||today()+' 단어';
