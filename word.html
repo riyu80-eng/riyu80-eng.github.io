@@ -63,6 +63,29 @@ input.name{width:100%;font-size:18px;padding:12px;border:1px solid var(--line);b
 .hide{display:none!important}
 .tip{background:#fff8e1;border-radius:12px;padding:12px 14px;font-size:15px;color:#6b5a1e}
 .pv{max-width:100%;max-height:240px;border-radius:12px;display:block;margin:10px auto}
+
+.who{display:flex;flex-wrap:wrap;gap:8px}
+.who button{border:2px solid var(--line);background:#fff;border-radius:12px;padding:10px 14px;font-size:17px;color:var(--ink)}
+.who button.on{border-color:var(--pri);background:var(--pri);color:#fff;font-weight:700}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.modes button{border:0;background:var(--card);border-radius:18px;padding:18px 12px;box-shadow:0 1px 3px rgba(0,0,0,.06);display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--ink);min-height:120px}
+.modes button b{font-size:34px}.modes button span{font-size:19px;font-weight:800}.modes button small{color:var(--mut);font-size:14px}
+.spk{border:0;background:var(--pri2);color:var(--pri);border-radius:12px;font-size:20px;padding:6px 10px;margin-left:8px;vertical-align:middle}
+.spk.big{font-size:22px;padding:14px 22px;font-weight:700}
+.flip{min-height:240px;border:2px dashed var(--line);border-radius:18px;margin:14px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;cursor:pointer;text-align:center;padding:16px}
+.flip .w{font-size:44px;font-weight:800}.flip .m{font-size:26px;color:var(--pri);font-weight:700;word-break:keep-all}
+.badge{display:inline-block;margin-top:10px;padding:10px 16px;border-radius:12px;font-weight:800;font-size:18px}
+.badge.ok{background:#e9f6ee;color:var(--ok)}.badge.no{background:#fff3d6;color:#9a6a00}
+.timer{font-size:26px;font-weight:900;color:var(--pri);font-variant-numeric:tabular-nums}
+.mgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.mgrid button{border:2px solid var(--line);background:#fff;border-radius:14px;min-height:86px;padding:8px;font-size:17px;word-break:keep-all;color:var(--ink);transition:opacity .25s,transform .15s}
+.mgrid button.en{font-weight:800;font-size:19px}
+.mgrid button.sel{border-color:var(--pri);background:var(--pri2)}
+.mgrid button.bad{border-color:var(--no);background:#fbe9ec;transform:scale(.96)}
+.mgrid button.gone{opacity:0;pointer-events:none}
+.rk{display:flex;gap:12px;align-items:center;padding:9px 4px;border-top:1px solid var(--line)}.rk b{width:28px}.rk span:nth-child(2){flex:1}.rk small{color:var(--mut)}
+.rk.me{background:#fff8e1;border-radius:8px}
+@media (max-width:600px){.mgrid{grid-template-columns:repeat(3,1fr)}}
 </style>
 </head>
 <body>
@@ -195,7 +218,7 @@ function home(){
   <div class="card"><h2>📚 저장한 단어 세트</h2><div class="sets" id="sets"></div></div>`;
   const box=$('#sets');
   box.innerHTML=SETS.length?SETS.map((s,i)=>`<div class="set"><div class="t">${esc(s.name)}<small>${s.items.length}단어 · ${esc(s.date)}${s.best!=null?` · 최고 ${s.best}점`:''}</small></div>
-    <button class="btn" data-go="${i}">테스트</button><button class="btn ghost" data-ed="${i}">수정</button></div>`).join(''):'<p class="muted">아직 저장한 세트가 없어요.</p>';
+    <button class="btn" data-go="${i}">시작</button><button class="btn ghost" data-ed="${i}">수정</button></div>`).join(''):'<p class="muted">아직 저장한 세트가 없어요.</p>';
   box.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>setup(SETS[+b.dataset.go]));
   box.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>edit(SETS[+b.dataset.ed]));
   $('#manual').onclick=()=>edit({name:today()+' 단어',items:[{w:'',m:''}],date:today()});
@@ -230,7 +253,7 @@ function edit(set){
       <div class="row" style="margin-top:12px"><button class="btn ghost grow" id="add">＋ 단어 추가</button><span class="btn ghost file grow">📷 사진 더 찍기<input id="more" type="file" accept="image/*" capture="environment" multiple></span></div>
       <p id="moreMsg" class="muted" style="text-align:center"></p>
     </div>
-    <div class="row"><button class="btn big" id="saveGo">저장하고 테스트 시작</button></div>
+    <div class="row"><button class="btn big" id="saveGo">저장하고 시작</button></div>
     ${SETS.includes(set)?'<div class="row" style="margin-top:12px"><button class="btn warn grow" id="delSet">이 세트 지우기</button></div>':''}`;
     app.querySelectorAll('td input').forEach(inp=>inp.oninput=()=>{set.items[+inp.dataset.i][inp.dataset.k]=inp.value});
     $('#nm').oninput=e=>set.name=e.target.value;
@@ -258,91 +281,217 @@ function edit(set){
   draw();
 }
 
-// ===== 화면: 테스트 설정 =====
+// ===== 학생·태블릿 코드 (학습관리 앱과 연결) =====
+let WCODE=localStorage.getItem('molipWordCode')||'';
+let STU=(()=>{try{return JSON.parse(localStorage.getItem('molipWordStu')||'null')}catch(e){return null}})();
+let PASS=+(localStorage.getItem('molipWordPass')||90);
+let WHO=(()=>{try{return JSON.parse(sessionStorage.getItem('molipWho')||'null')}catch(e){return null}})();
+const setWho=w=>{WHO=w; try{sessionStorage.setItem('molipWho',JSON.stringify(w))}catch(e){}};
+async function post(body){
+  const r=await fetch(API,{method:'POST',body:JSON.stringify(body)}); const j=await r.json(); if(j.error) throw new Error(j.error); return j;
+}
+async function loadStudents(){
+  if(!WCODE) return null;
+  try{ const j=await post({action:'wordInit',code:WCODE}); STU=j.students; PASS=j.pass||90;
+    localStorage.setItem('molipWordStu',JSON.stringify(STU)); localStorage.setItem('molipWordPass',PASS); return STU; }
+  catch(e){ if(/BADCODE|NOCODE/.test(e.message)){ WCODE=''; localStorage.removeItem('molipWordCode'); STU=null; } return STU; }
+}
+function saveScore(rec){ // 실패해도 테스트는 계속
+  if(!WCODE||!WHO) return Promise.resolve(null);
+  return post(Object.assign({action:'wordScore',code:WCODE,sid:WHO.id},rec)).catch(()=>null);
+}
+
+// ===== 발음 (태블릿 내장 음성) =====
+let VOICE=null;
+function pickVoice(){ const vs=speechSynthesis.getVoices(); VOICE=vs.find(v=>/en[-_]US/i.test(v.lang)&&/Google|Samantha|Female/i.test(v.name))||vs.find(v=>/en[-_]US/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang))||null; }
+if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged=pickVoice; }
+function say(w){ if(!('speechSynthesis' in window)||!w) return; speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(w); u.lang='en-US'; u.rate=.85; if(VOICE) u.voice=VOICE; speechSynthesis.speak(u); }
+const spk=w=>`<button class="spk" data-say="${esc(w)}" aria-label="발음 듣기">🔊</button>`;
+function bindSay(root){ root.querySelectorAll('[data-say]').forEach(b=>b.onclick=e=>{e.stopPropagation(); say(b.dataset.say)}); }
+
+// ===== 화면: 세트 열기 (누가 + 무엇을) =====
 function setup(set){
   CUR=set; $('#homeBtn').classList.remove('hide');
   let dir=localStorage.getItem('molipWordDir')||'ek', typ=localStorage.getItem('molipWordTyp')||'mc';
   const draw=()=>{
+    const names=STU&&STU.length?STU:null;
     app.innerHTML=`
-    <div class="card"><h2>${esc(set.name)}</h2><p class="muted">${set.items.length}단어</p>
-      <p style="margin:18px 0 8px;font-weight:700">어떤 방향으로 볼까요?</p>
+    <div class="card"><h2>${esc(set.name)}</h2><p class="muted">${set.items.length}단어${set.best!=null?` · 이 태블릿 최고 ${set.best}점`:''}</p>
+      <p style="margin:16px 0 8px;font-weight:700">누가 하나요?</p>
+      ${names?`<div class="who">${names.map(s=>`<button data-sid="${esc(s.id)}" class="${WHO&&WHO.id===s.id?'on':''}">${esc(s.name)}</button>`).join('')}</div>
+        <p class="muted" style="margin:8px 0 0">${WHO?`<b>${esc(WHO.name)}</b> 학생으로 기록돼요 · 통과 ${PASS}점`:'이름을 누르면 점수가 원장님께 기록돼요'}</p>`
+      :`<div class="tip">태블릿 코드를 넣으면 학생 이름을 고르고 점수가 원장님 화면에 기록돼요. 지금은 연습으로만 할 수 있어요.</div>
+        <div class="row" style="margin-top:10px"><input id="code" class="name grow" inputmode="numeric" placeholder="태블릿 코드 (원장님)" style="flex:1"><button class="btn" id="codeOk">확인</button></div><p id="codeMsg" class="muted"></p>`}
+    </div>
+    <div class="modes">
+      <button data-m="study"><b>📖</b><span>암기하기</span><small>카드 넘기며 외우기</small></button>
+      <button data-m="test"><b>📝</b><span>테스트</span><small>뜻·단어 맞히기</small></button>
+      <button data-m="spell"><b>🎧</b><span>듣고 쓰기</span><small>발음 듣고 철자 쓰기</small></button>
+      <button data-m="match"><b>🧩</b><span>매칭 게임</span><small>짝 맞추기 기록 도전</small></button>
+    </div>
+    <div class="card" id="testOpt">
+      <p style="margin:0 0 8px;font-weight:700">테스트 방향</p>
       <div class="seg"><button data-d="ek" class="${dir==='ek'?'on':''}">영어 → 한글</button><button data-d="ke" class="${dir==='ke'?'on':''}">한글 → 영어</button></div>
-      <p style="margin:18px 0 8px;font-weight:700">어떻게 답할까요?</p>
+      <p style="margin:14px 0 8px;font-weight:700">답하는 방법</p>
       <div class="seg"><button data-t="mc" class="${typ==='mc'?'on':''}">4개 중 고르기</button><button data-t="wr" class="${typ==='wr'?'on':''}">직접 쓰기</button></div>
     </div>
-    <button class="btn big" id="start">시작하기</button>
-    <div class="row" style="margin-top:12px"><button class="btn ghost grow" id="ed">단어 수정</button></div>`;
+    <div class="row"><button class="btn ghost grow" id="ed">단어 수정</button></div>`;
+    app.querySelectorAll('[data-sid]').forEach(b=>b.onclick=()=>{ const s=STU.find(x=>x.id===b.dataset.sid); setWho(WHO&&WHO.id===s.id?null:{id:s.id,name:s.name}); draw(); });
     app.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{dir=b.dataset.d;localStorage.setItem('molipWordDir',dir);draw()});
     app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{typ=b.dataset.t;localStorage.setItem('molipWordTyp',typ);draw()});
-    $('#start').onclick=()=>run(set,set.items,dir,typ);
+    app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{
+      const m=b.dataset.m;
+      if(m==='study') study(set,set.items.slice());
+      else if(m==='test') run(set,set.items,dir,typ);
+      else if(m==='spell') run(set,set.items,'sp','wr');
+      else match(set);
+    });
     $('#ed').onclick=()=>edit(set);
+    const ok=$('#codeOk'); if(ok) ok.onclick=async()=>{
+      const c=$('#code').value.trim(); if(!c) return; $('#codeMsg').textContent='확인 중…'; WCODE=c;
+      const r=await loadStudents();
+      if(WCODE&&r){ localStorage.setItem('molipWordCode',c); draw(); } else { $('#codeMsg').textContent='코드가 맞지 않아요. 원장님께 확인해 주세요.'; }
+    };
   };
   draw();
+  if(WCODE) loadStudents().then(()=>{ if(CUR===set&&document.querySelector('.modes')) draw(); });
 }
 
-// ===== 화면: 테스트 =====
+// ===== 암기하기: 카드 넘기기 (알아요 / 헷갈려요) =====
+function study(set,pool,round=1){
+  $('#homeBtn').classList.remove('hide');
+  const qs=shuf(pool); let i=0; const again=[];
+  const show=()=>{
+    if(i>=qs.length){
+      if(!again.length){
+        app.innerHTML=`<div class="card" style="text-align:center"><div class="score">🎉</div><h2>${set.items.length}단어를 다 외웠어요!</h2><p class="muted">${round}바퀴 만에 끝났어요. 이제 테스트로 확인해 볼까요?</p></div>
+          <button class="btn big" id="goTest">테스트 보러 가기</button><div class="row" style="margin-top:12px"><button class="btn ghost grow" id="re">처음부터 다시 외우기</button></div>`;
+        $('#goTest').onclick=()=>setup(set); $('#re').onclick=()=>study(set,set.items.slice()); return;
+      }
+      app.innerHTML=`<div class="card" style="text-align:center"><h2>${round}바퀴 끝!</h2><p class="muted">헷갈리는 단어 ${again.length}개만 다시 볼게요.</p></div><button class="btn big" id="nx">계속하기</button>`;
+      $('#nx').onclick=()=>study(set,again,round+1); return;
+    }
+    const it=qs[i];
+    app.innerHTML=`<div class="card"><div class="prog"><i style="width:${i/qs.length*100}%"></i></div>
+      <p class="muted" style="text-align:center;margin:0">${round}바퀴 · ${i+1} / ${qs.length} · 카드를 누르면 뜻이 보여요</p>
+      <div class="flip" id="fc"><div class="w">${esc(it.w)}</div>${spk(it.w)}<div class="m hide" id="fm">${esc(it.m)}</div></div>
+      <div class="row"><button class="btn warn grow" id="no">😵 헷갈려요</button><button class="btn grow" id="ok">😊 알아요</button></div></div>`;
+    bindSay(app); setTimeout(()=>say(it.w),150);
+    $('#fc').onclick=()=>$('#fm').classList.toggle('hide');
+    $('#no').onclick=()=>{again.push(it);i++;show()}; $('#ok').onclick=()=>{i++;show()};
+  };
+  show();
+}
+
+// ===== 테스트 / 듣고 쓰기 =====
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const normE=s=>s.toLowerCase().replace(/[^a-z]/g,'');
 const normK=s=>s.replace(/\([^)]*\)/g,'').replace(/[^\uAC00-\uD7A3]/g,'');
 function isRight(given,item,dir){
-  if(dir==='ke'){ const g=normE(given); return !!g && item.w.split(/[\/,;]/).some(w=>normE(w)===g); }
+  if(dir!=='ek'){ const g=normE(given); return !!g && item.w.split(/[\/,;]/).some(w=>normE(w)===g); }
   const g=normK(given); if(!g) return false;
   const parts=item.m.split(/[,;·\/]/).map(normK).filter(Boolean);
   return parts.some(p=>p===g||(g.length>=2&&(p.includes(g)||g.includes(p))));
 }
+const DIRNAME={ek:'영→한',ke:'한→영',sp:'듣기'};
 function run(set,pool,dir,typ){
   $('#homeBtn').classList.remove('hide');
-  const qs=shuf(pool); let i=0, right=0; const wrong=[];
+  const qs=shuf(pool); let i=0, right=0; const wrong=[]; const t0=Date.now();
   const ask=()=>{
     if(i>=qs.length) return done();
-    const it=qs[i], qtext=dir==='ek'?it.w:it.m, ans=dir==='ek'?it.m:it.w;
+    const it=qs[i], spell=dir==='sp';
+    const qtext=dir==='ek'?it.w:it.m, ans=dir==='ek'?it.m:it.w;
     let body;
     if(typ==='mc'){
       const others=shuf(set.items.filter(x=>x!==it)).slice(0,3).map(x=>dir==='ek'?x.m:x.w);
-      const opts=shuf([ans,...others]);
-      body=`<div class="choices">${opts.map(o=>`<button data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
+      body=`<div class="choices">${shuf([ans,...others]).map(o=>`<button data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
     } else {
-      body=`<input class="typed" id="ty" placeholder="${dir==='ek'?'뜻을 쓰세요':'영어 단어를 쓰세요'}" autocomplete="off" autocapitalize="off" spellcheck="false">
+      body=`<input class="typed" id="ty" placeholder="${dir==='ek'?'뜻을 쓰세요':'영어 단어를 쓰세요'}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
             <div class="row" style="margin-top:12px"><button class="btn ghost grow" id="pass">모르겠어요</button><button class="btn grow" id="chk">확인</button></div>`;
     }
+    const head=spell?`<div class="w"><button class="spk big" data-say="${esc(it.w)}">🔊 다시 듣기</button></div><div class="k" style="margin-top:8px">뜻 힌트: ${esc(it.m)}</div>`
+      :`<div class="w">${esc(qtext)}${dir==='ek'?spk(it.w):''}</div>`;
     app.innerHTML=`<div class="card"><div class="prog"><i style="width:${i/qs.length*100}%"></i></div>
-      <div class="q"><div class="k">${i+1} / ${qs.length} · ${dir==='ek'?'뜻은?':'영어로?'}</div><div class="w">${esc(qtext)}</div></div>
+      <div class="q"><div class="k">${i+1} / ${qs.length} · ${spell?'듣고 철자를 쓰세요':dir==='ek'?'뜻은?':'영어로?'}</div>${head}</div>
       ${body}<div class="fb" id="fb"></div><button class="btn big hide" id="next">다음 →</button></div>`;
-    const finish=(ok,given)=>{
+    bindSay(app); if(spell||dir==='ek') setTimeout(()=>say(it.w),200);
+    const finish=ok=>{
       if(ok){right++; $('#fb').className='fb ok'; $('#fb').textContent='정답! 👍';}
-      else { wrong.push(it); $('#fb').className='fb no'; $('#fb').innerHTML='정답: '+esc(ans); }
+      else { wrong.push(it); $('#fb').className='fb no'; $('#fb').innerHTML='정답: '+esc(spell?it.w:ans)+(dir!=='ek'?' '+spk(it.w):''); bindSay($('#fb')); }
       const nx=$('#next'); nx.classList.remove('hide'); nx.onclick=()=>{i++;ask()};
       if(ok) setTimeout(()=>{ if(document.body.contains(nx)) {i++;ask();} },700);
     };
     if(typ==='mc'){
       app.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{
-        if(app.querySelector('.choices').dataset.done) return; app.querySelector('.choices').dataset.done=1;
+        const box=app.querySelector('.choices'); if(box.dataset.done) return; box.dataset.done=1;
         const ok=b.dataset.o===ans; b.classList.add(ok?'ok':'no');
         if(!ok) app.querySelectorAll('[data-o]').forEach(x=>{if(x.dataset.o===ans)x.classList.add('ok')});
         finish(ok);
       });
     } else {
       const ty=$('#ty'); ty.focus(); let used=false;
-      const go=(skip)=>{ if(used) return; used=true; const ok=!skip&&isRight(ty.value,it,dir); ty.disabled=true; $('#chk').disabled=$('#pass').disabled=true; finish(ok); };
-      $('#chk').onclick=()=>go(false); $('#pass').onclick=()=>go(true);
-      ty.onkeydown=e=>{if(e.key==='Enter')go(false)};
+      const go=skip=>{ if(used) return; used=true; const ok=!skip&&isRight(ty.value,it,dir); ty.disabled=true; $('#chk').disabled=$('#pass').disabled=true; finish(ok); };
+      $('#chk').onclick=()=>go(false); $('#pass').onclick=()=>go(true); ty.onkeydown=e=>{if(e.key==='Enter')go(false)};
     }
   };
   const done=()=>{
-    const sc=Math.round(right/qs.length*100);
-    if(pool===set.items){ set.best=Math.max(set.best??0,sc); save(SETS); }
-    app.innerHTML=`<div class="card" style="text-align:center"><h2>결과</h2><div class="score">${sc}점</div>
-      <p class="muted">${qs.length}개 중 ${right}개 맞았어요${sc===100?' 🎉 완벽해요!':''}</p></div>
-      ${wrong.length?`<div class="card wrong"><h2>틀린 단어 ${wrong.length}개</h2>${wrong.map(x=>`<div><b>${esc(x.w)}</b><span>${esc(x.m)}</span></div>`).join('')}</div>`:''}
-      ${wrong.length?'<button class="btn big" id="again">틀린 단어만 다시</button>':''}
-      <div class="row" style="margin-top:12px"><button class="btn ghost grow" id="all">처음부터 다시</button><button class="btn ghost grow" id="sw">방향 바꿔서</button></div>`;
+    const sc=Math.round(right/qs.length*100), full=pool===set.items, passed=sc>=PASS;
+    if(full){ set.best=Math.max(set.best??0,sc); save(SETS); }
+    const rec=WHO&&WCODE;
+    app.innerHTML=`<div class="card" style="text-align:center"><h2>${rec?esc(WHO.name)+' · ':''}결과</h2><div class="score">${sc}점</div>
+      <p class="muted">${qs.length}개 중 ${right}개 맞았어요${sc===100?' 🎉 완벽해요!':''}</p>
+      ${full?`<div class="badge ${passed?'ok':'no'}">${passed?`✅ 통과 (기준 ${PASS}점)`:`목표 ${PASS}점까지 다시 도전해요!`}</div>`:''}
+      <p class="muted" id="sv" style="margin-top:8px">${rec?'원장님께 기록하는 중…':'연습 모드라 기록은 남지 않아요'}</p></div>
+      ${wrong.length?`<div class="card wrong"><h2>틀린 단어 ${wrong.length}개</h2>${wrong.map(x=>`<div><b>${esc(x.w)} ${spk(x.w)}</b><span>${esc(x.m)}</span></div>`).join('')}</div>`:''}
+      ${full&&!passed?'<button class="btn big" id="retry">목표 점수까지 다시 보기</button><div style="height:10px"></div>':''}
+      ${wrong.length?'<button class="btn big ghost" id="again">틀린 단어만 다시</button>':''}
+      <div class="row" style="margin-top:12px"><button class="btn ghost grow" id="study">틀린 단어 암기하기</button><button class="btn ghost grow" id="back">다른 방식 고르기</button></div>`;
+    bindSay(app);
+    const r1=$('#retry'); if(r1) r1.onclick=()=>run(set,set.items,dir,typ);
     const ag=$('#again'); if(ag) ag.onclick=()=>run(set,wrong,dir,typ);
-    $('#all').onclick=()=>run(set,set.items,dir,typ);
-    $('#sw').onclick=()=>run(set,set.items,dir==='ek'?'ke':'ek',typ);
+    $('#study').onclick=()=>study(set,wrong.length?wrong.slice():set.items.slice());
+    $('#back').onclick=()=>setup(set);
+    if(rec) saveScore({set:set.name,mode:dir==='sp'?'듣고쓰기':(typ==='mc'?'고르기':'쓰기')+(full?'':'(오답)'),dir:DIRNAME[dir],score:sc,right,total:qs.length,
+      wrong:wrong.map(x=>x.w).join(', '),sec:Math.round((Date.now()-t0)/1000)}).then(r=>{ const sv=$('#sv'); if(sv) sv.textContent=r?'✔ 원장님께 기록했어요':'기록을 못 보냈어요 (인터넷 확인)'; });
   };
   ask();
 }
+
+// ===== 매칭 게임 =====
+function match(set){
+  $('#homeBtn').classList.remove('hide');
+  const n=Math.min(8,set.items.length), pick=shuf(set.items).slice(0,n);
+  const tiles=shuf(pick.flatMap((it,k)=>[{k,t:it.w,e:1},{k,t:it.m,e:0}]));
+  let sel=null, left=n, miss=0; const t0=Date.now(); let timer;
+  app.innerHTML=`<div class="card"><div class="row between"><h2 style="margin:0">🧩 짝을 맞춰요</h2><div class="timer" id="tm">0.0초</div></div>
+    <p class="muted" style="margin:6px 0 12px">영어와 뜻을 차례로 눌러 짝을 지어요. 틀리면 1초가 더해져요.</p>
+    <div class="mgrid">${tiles.map((x,i)=>`<button data-i="${i}" class="${x.e?'en':''}">${esc(x.t)}</button>`).join('')}</div></div>`;
+  const tm=$('#tm'); timer=setInterval(()=>{ if(!document.body.contains(tm)) return clearInterval(timer); tm.textContent=((Date.now()-t0)/1000+miss).toFixed(1)+'초'; },100);
+  app.querySelectorAll('.mgrid button').forEach(b=>b.onclick=()=>{
+    const x=tiles[+b.dataset.i]; if(b.classList.contains('gone')) return;
+    if(x.e) say(x.t);
+    if(!sel){ sel=b; b.classList.add('sel'); return; }
+    if(sel===b){ b.classList.remove('sel'); sel=null; return; }
+    const y=tiles[+sel.dataset.i];
+    if(y.k===x.k&&y.e!==x.e){ [sel,b].forEach(z=>{z.classList.remove('sel');z.classList.add('gone')}); sel=null; left--;
+      if(!left){ clearInterval(timer); const sec=Math.round(((Date.now()-t0)/1000+miss)*10)/10; setTimeout(()=>matchDone(set,sec,n),400); } }
+    else { miss++; const a=sel; [a,b].forEach(z=>z.classList.add('bad')); setTimeout(()=>[a,b].forEach(z=>z.classList.remove('bad','sel')),450); sel=null; }
+  });
+}
+function matchDone(set,sec,n){
+  set.rank=(set.rank||[]); const who=WHO?WHO.name:'연습';
+  set.rank.push({name:who,sec,n,at:today()}); set.rank.sort((a,b)=>a.sec-b.sec); set.rank=set.rank.slice(0,10); save(SETS);
+  const me=set.rank.findIndex(r=>r.sec===sec&&r.name===who);
+  app.innerHTML=`<div class="card" style="text-align:center"><h2>${WHO?esc(WHO.name)+' · ':''}매칭 완료!</h2><div class="score">${sec}초</div>
+    <p class="muted">${n}쌍 · ${me===0?'🏆 이 세트 1등 기록이에요!':me>0&&me<10?`이 세트 ${me+1}등`:''}</p><p class="muted" id="sv"></p></div>
+    <div class="card"><h2>🏆 이 세트 기록 (이 태블릿)</h2>${set.rank.map((r,i)=>`<div class="rk ${i===me?'me':''}"><b>${i+1}</b><span>${esc(r.name)}</span><span>${r.sec}초</span><small>${esc(r.at)}</small></div>`).join('')}</div>
+    <div class="row"><button class="btn grow" id="again">다시 도전</button><button class="btn ghost grow" id="back">다른 방식 고르기</button></div>`;
+  $('#again').onclick=()=>match(set); $('#back').onclick=()=>setup(set);
+  if(WHO&&WCODE) saveScore({set:set.name,mode:'매칭',dir:'',score:0,right:n,total:n,wrong:'',sec}).then(r=>{const sv=$('#sv'); if(sv) sv.textContent=r?'✔ 원장님께 기록했어요':''});
+}
+
 home();
+if(WCODE) loadStudents();
 // 글자 인식 준비를 미리 해 둠 (첫 사진이 빨라지게)
 setTimeout(()=>{try{initOcr()}catch(e){}},4000);
 </script>
